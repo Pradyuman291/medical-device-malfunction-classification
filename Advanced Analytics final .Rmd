@@ -1,0 +1,1205 @@
+---
+title: "Advanced Analytics"
+author: "Pradyuman Kumar"
+date: "16-03-2024"
+output: word_document
+StudentID: '40425764'
+---
+
+In the given the data set below the library (dplyr, readxl, openxlsx, dlookr, pROC, ggplot2, kableExtra, glmnet) are being called in the R environment and are being installed in the system so that further function like visualization, and modeling could be done, along with loading the library we are also importing the main data sheet from which the computation will take place.The total imported value is 1388346 and 77 varables.
+```{r chunk000A1, echo=FALSE,include=TRUE}
+#Loading Libraries 
+library(dplyr)
+library(readxl)
+library(openxlsx)
+library(dlookr)
+library(dplyr)
+library(pROC)
+library(ggplot2)
+library(kableExtra)
+library(glmnet)
+library(caret)
+library(MASS)
+```
+
+# Introduction
+
+Bill Gates once said, “Information technology and business are becoming inextricably interwoven, I don't think that anybody can talk meaningfully about one without talking about the other” This was said in the year 2006, and over the years the statement has been proven not even true but also very relatable now without technology we cannot business, like for instance the we have hospital data to be analysed
+The study aims to understand while creating and analyzing the given subset of panel data from the given file. The data set includes various values like date_event,  product details, product.product_report_product_code, product.manufacturer_country, product.manufacturer_country, product.manufacturer_state, product.manufacturer_city etx, 
+The analysis aims to investigate the association between the tendencies and other variables in the data set.
+
+
+At the time of Generation of data set because the data set was not in the acceptable ranges changes in the formula (from "start_index <- (i - 1) * 30 + 1" to "start_index <- (i - 1) * 3 + 1".)
+in which 30 was convertetd to 3 in order to get the data set.
+
+#Importing data into R
+
+```{r chunk0001, echo=FALSE,include=TRUE}
+My_data<- read.csv("D:/Advanced Analytics/2024-02-17-Finall/OutputV01/output_40425764.csv")
+colnames(My_data)
+```
+
+## Statistical Summary  
+
+```{r summary 1, echo=FALSE,include=TRUE}
+# check dimension of the dataframe
+dim(My_data)
+
+# check column names and first 6 observations
+head(My_data) 
+
+# summary of all variables
+summary(My_data) 
+
+# summary of only categorical variable
+diagnose_category(My_data)
+```
+
+
+# Data Exploration and Preprocessing 
+
+```{r chunk002, echo=FALSE,include=TRUE}
+ # Creating a bar plot with ggplot
+ggplot(My_data, aes(x = Proudct.issue.consequence, fill = Proudct.issue.consequence)) +
+  
+  geom_bar(position = "dodge", color = "black", alpha = 0.7) +
+  labs(title = "Barplot of Consequences", x = "Consequences", y = "Frequency") +
+  theme_minimal() +  # Using a minimalistic theme
+  theme(legend.position = "none") +  
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +   
+  geom_text(stat = 'count', aes(label = ..count..), vjust = -0.5)   
+
+# convert death and injury to Non-Malfunction, and malfunction remains malfunction
+summary(My_data$Proudct.issue.consequence)
+My_data <- My_data %>% mutate(Proudct.issue.consequence = case_when(
+  Proudct.issue.consequence != "Malfunction" ~ "non Malfunction",
+  TRUE ~ as.character(Proudct.issue.consequence)))
+table(My_data$product.field_description)
+```
+
+##Coverting column to factor column 
+
+The code chunk creates a factor variable from the categorical variable product.field_description in the dataset My_data. This is significant because R's basic data type for categorical variables, factors, makes it possible to store and analyze categorical data effectively.
+and the summary function is used to provide information about the distribution of its levels and their frequencies.
+after converting the 
+```{r chunk0003,echo=FALSE,include=TRUE}
+# now, convert 'Non-Malfunction' and 'Malfunction' to binary format: 0 for Non malfucntion and 1 for Malfunction
+#converting categorical to factor
+My_data1 <- My_data%>%
+  mutate_if(is.character, as.factor)
+summary(My_data1)
+```
+
+#Vewing Table 
+The below chunk gives a view table of the given variables so that ideal values could be taken for computation, the value having criteria to be between 50000 to 200000
+
+```{r table view 00, echo=TRUE,include=TRUE}
+set.seed(40425764)
+table(My_data1$Proudct.issue.consequence)
+table(My_data1$product.product_report_product_code)
+```
+
+# Applying as.factors 
+
+```{r chunk0004, echo=TRUE,include=TRUE}
+#change some columns into categorial value
+My_data1$ID_non_uniq <- as.factor(My_data1$ID_non_uniq)
+My_data1$manufacturer_contact_address_1 <- as.factor(My_data1$manufacturer_contact_address_1)
+My_data1$product.brand_name <- as.factor(My_data1$product.brand_name)
+My_data1$product.generic_name <- as.factor(My_data1$product.generic_name)
+My_data1$product.issue.type <- as.factor(My_data1$product.issue.type)
+My_data1$type_of_report.1 <- as.factor(My_data1$type_of_report.1)
+My_data1$reporter_job_code <- as.factor(My_data1$reporter_job_code)
+My_data1$source_type <- as.factor(My_data1$source_type)
+My_data1$product.manufacturer_name <- as.factor(My_data1$product.manufacturer_name)
+My_data1$product.product_operator <- as.factor(My_data1$product.product_operator)
+My_data1$product.manufacturer_city <- as.factor(My_data1$product.manufacturer_city)
+My_data1$product.manufacturer_state <- as.factor(My_data1$product.manufacturer_state)
+My_data1$product.manufacturer_country <- as.factor(My_data1$product.manufacturer_country)
+My_data1$product.product_report_product_code <- as.factor(My_data1$product.product_report_product_code)
+```
+
+
+
+#Converting to Binary Values
+
+The variable Proudct.issue.consequence in the dataset My_data1 is undergoing many operations within the code. The variable is first converted to a factor, and the leading and trailing spaces are eliminated. Subsequently, the factor levels are recoded in binary format, where "Malfunction" is coded as 1 and all other values as 0. Ultimately, the variable is changed back into a factor This process is important for data preprocessing, converting categorical variables to appropriate formats and recoding them for further analysis.
+
+```{r chunk0005, echo=FALSE,include=TRUE}
+My_data1$Proudct.issue.consequence <- as.factor(trimws(as.character(My_data1$Proudct.issue.consequence)))
+My_data1 <- My_data1 %>%
+  mutate(Proudct.issue.consequence = as.numeric(case_when(
+    Proudct.issue.consequence == "Malfunction" ~ 1,  # "Malfunction" as 1
+    TRUE ~ 0  # Everything else as 0
+  )))
+My_data1$Proudct.issue.consequence <- as.factor(My_data1$Proudct.issue.consequence)
+
+
+summary(My_data1$Proudct.issue.consequence)
+summary(My_data1$product.product_report_product_code)
+```
+
+# Graphical exploration
+
+Using ggplot, this code creates a bar plot with product.product_report_product_code on the x-axis and Proudct.issue.consequence filling the bars. The result is a bar graph called "Bar graph Field Description WRT Product Issue Consequence" that shows the frequency distribution of product.product_report_product_code categorized by Proudct.issue.consequence on the x-axis and the y-axis as "Total."
+
+
+
+Using ggplot, this code generates a violin plot that shows the distribution of product.field_description in the My_data dataset at various source_type levels.
+The result is a violin plot that shows the product distribution graphically.field_description for each source_type level, where the central line denotes the median and the violin's width shows the density of observations.
+
+```{r Visuals 1, echo=FALSE,include=TRUE}
+
+# Product_code filed vs Consequences
+
+ggplot(My_data, aes(x=product.product_report_product_code,fill=Proudct.issue.consequence))+
+  geom_bar()+
+    labs(title = "Bar graph Field Description WRT Product Issue Consequence", x = "Product Field Description", y = "Total 
+Number of Records")
+```
+
+#Plot 2
+
+```{r Visuals 2, echo=FALSE,include=TRUE}
+
+# violin chart Product_Field_Description vs Source_Type
+ggplot(My_data, aes(x=source_type, y=product.field_description)) +
+geom_violin()
+```
+
+#Plot 3
+
+Using ggplot2, the code generates a bar plot in which the reporter_job_code is shown on the x-axis and the bars are filled and positioned side by side according to the Proudct.issue.consequence variable. "Barplot of Consequences" is the plot title, while "Consequences" is the x-axis label.
+```{r Visuals 3, echo=FALSE,include=TRUE}
+
+# Barplot for reporter_job_code count wth Proudct.issue.consequence
+ggplot(My_data, mapping=aes(reporter_job_code, fill=Proudct.issue.consequence))+
+  geom_bar(position="dodge")+  #'["dodge" to arrange in side by side manner]
+  labs(title="barplot of Consequences", x="Consequences")
+```
+
+
+#Creating A as our Dataset for Analysis
+
+After  analysing the data we concluded that "product_report_product_code" was in an ideal range for computation.
+The code extracts a subset of My_data_A from the dataset My_data1 by filtering it so that the variable product.product_report_product_code = "MDS". The droplevels() function is then used to eliminate any unnecessary levels from the factor variable product.product_report_product_code in My_data_A. Eliminating unnecessary factor levels is a crucial step that can speed up data analysis and visualization. Lastly, the algorithm presents an overview of the My_data original dataset, probably for the purpose of contrasting the subset's attributes with those of the original dataset.
+
+```{r chunk0006, echo=FALSE,include=TRUE}
+My_data_A <- subset(My_data1,product.product_report_product_code == "MDS")
+My_data_A$product.product_report_product_code <-  droplevels(My_data_A$product.product_report_product_code)
+levels(My_data_A$product.product_report_product_code)
+summary(My_data)
+```
+#Lasso Regression Model on Dataset A
+
+The code is creating a dataset called My_data_A01 by eliminating two superfluous columns: product.product_report_product_code and ID_non_uniq. After that, it extracts the response variable and makes fake variables for the predictor variables. For Lasso regularization, the dataset is divided into training and testing sets, and a lambda sequence is produced. Ultimately, cross-validation is used to train a Lasso model in order to find the optimal lambda. The cross-validation error is then shown as a function of lambda. When feature selection and regularization are required to enhance model performance and avoid overfitting, this procedure is crucial for both model construction and evaluation.
+
+```{r chunk0007, echo=FALSE,include=TRUE}
+set.seed(40425764)
+#Lasso for Data Set
+
+My_data_A01 <- My_data_A %>% 
+  dplyr:: select(-ID_non_uniq, -product.product_report_product_code)
+
+# Assuming My_data_A is your original dataset
+
+# Creating dummy variables for predictor variables, excluding the response variable column
+x <- model.matrix(Proudct.issue.consequence ~ ., My_data_A01)[, -1]
+
+# Extracting the response variable
+y <- My_data_A01$Proudct.issue.consequence
+
+# Splitting the data into training and testing sets
+train.l <- sample(1:nrow(x), nrow(x)/2)
+test.l <- setdiff(1:nrow(x), train.l)
+
+# Creating a lambda sequence for Lasso
+grid <- 10^seq(10, -2, length = 100)
+
+# Fitting Lasso model with cross-validation to find the best lambda
+set.seed(40425764)
+cv_modelA01 <- cv.glmnet(x[train.l, ], y[train.l], family = "binomial", alpha = 1, type.measure = "deviance", nfolds = 10)
+
+
+# Plotting the cross-validation error as a function of lambda
+plot(cv_modelA01)
+```
+*In regression problems, Lasso is utilized for regularization and feature selection. By penalizing the absolute size of regression coefficients, it reduces overfitting and enhances the interpretability of the model by promoting sparse solutions where redundant or unimportant characteristics are given zero coefficients.
+
+Using the glmnet package, the code implements Lasso (Least Absolute Shrinkage and Selection Operator) regression on a binary classification issue. Using cross-validation, it determines the optimal lambda value (cv_modelA01$lambda.min). Next, it draws the coefficient routes, fits the Lasso model using the chosen lambda on the training set, and makes predictions on the test set. It computes the prediction accuracy in the end. By penalizing the absolute magnitude of regression coefficients, Lasso is useful for feature selection and regularization in regression problems. This reduces overfitting and enhances interpretability of the model.
+
+*The Lasso model's optimal regularization parameter, represented by the lambda number {1.072922e-05}, is an extremely small value that denotes strong regularization. 
+
+*With an accuracy of {0.9607929} on the test set, the Lasso model accurately predicts the outcome for roughly 96.08% of the observations, indicating that the model does a good job of classifying the data.
+
+```{r chunk0008, echo=FALSE,include=TRUE}
+# Selecting the best lambda value
+best_lambdaA01 <- cv_modelA01$lambda.min
+best_lambdaA01
+
+set.seed(40425764)
+# Fitting Lasso model on the training set with the selected best lambda
+lasso.mod <- glmnet(x[train.l, ], y[train.l], family = "binomial", type.measure = "deviance", alpha = 1, lambda = grid)
+
+plot(lasso.mod, label = TRUE)
+plot(lasso.mod, xvar = "lambda", label = TRUE, lwd = 6)
+
+# Prediction using Lasso with the best lambda
+lasso.pred <- predict(lasso.mod, s = best_lambdaA01, newx = x[test.l, ], type = "response")
+pred_class <- ifelse(lasso.pred > 0.5, 1, 0)
+
+# Calculating accuracy
+accuracy <- mean(pred_class == y[test.l])
+print(accuracy)
+```
+
+# Running Lasso on the whole dataset
+
+This code uses the `glmnet} package to conduct Lasso regularization on a dataset {My_data} with predictor variables {x} and response variable {y}. In order to choose variables, Lasso is used with alpha = 1, signifying L1 regularization, and some coefficients are shrunk to exactly zero. Then, the code generates a dataframe ({lc_My_data}) with the names of the variables and their corresponding coefficients, extracts the coefficients corresponding to the best lambda value ({best_lambdaA01}), and filters out variables with zero coefficients, thereby identifying the subset of predictor variables chosen by the Lasso model. This procedure is critical to feature selection since it minimizes model complexity and potential overfitting while assisting in the identification of the most significant predictors.
+```{r chunk0009, echo=FALSE,include=TRUE}
+set.seed(40425764)
+out <- glmnet(x, y, alpha = 1, family = "binomial", type.measure = "deviance", lambda = grid)
+
+# Extract coefficients for the best lambda
+lasso.coef <- predict(out, type = "coefficients", s = best_lambdaA01)
+
+# Assuming lasso.coef is a matrix, the first row might be the intercept and subsequent rows the coefficients
+# Extract names (variables) and coefficients, excluding intercept if desired
+variables <- rownames(lasso.coef)[-1] # Excludes intercept; adjust if you want to include it
+coefficients <- as.numeric(lasso.coef[-1,]) # Excludes intercept; adjust if you want to include it
+
+# Create the dataframe directly without the need to unlist or name explicitly
+lc_My_data <- data.frame(variable = variables, coefficient = coefficients, stringsAsFactors = FALSE)
+
+# Now proceed with filtering non-zero coefficients if that's still the intent
+lc_My_data <- lc_My_data[lc_My_data$coefficient != 0, ]
+print(lc_My_data)
+```
+# Extracting top 20 coefficients based on the absolute value
+
+The chunk below is used to check top 20 Variables and help, as when top 10 variable was executed we were unable to find 2 Promise sable variable due to which we ran top 20 to find the optimal caraibles.
+
+```{r chunk0010, echo=FALSE,include=TRUE}
+top20 <- lc_My_data[order(-abs(lc_My_data$coefficient)), ][1:20, ]
+
+# Print the top 10 coefficients
+print(top20)
+
+```
+#VISUALISATION FROM LASSO MODEL
+
+#Plot-1
+This code chunk creates a bar plot that visualizes the coefficients of the top 20 relevant predictor variables from the Lasso model. The bars represent the magnitude of the coefficients, and they are ordered based on their importance in predicting the response variable.
+```{r Lassoplot 1, echo=FALSE,include=TRUE}
+# plotting the coefficients of relevant predictor variables
+ggplot(top20, aes(x = reorder(variable, coefficient), y = coefficient)) +
+  geom_bar(stat = "identity", fill = "red") +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = 6)) +  # Combine settings into one call
+  xlab("Variable") + ylab("Coefficient") +
+  ggtitle("Top 20 Coefficients from Lasso Model")
+```
+#Plot-2
+
+This code chunk creates a bar plot that visualizes the coefficients of all non-zero predictor variables from the Lasso model. The bars represent the magnitude of the coefficients, and they provide insights into the importance of each predictor variable in predicting the response variable.
+
+```{r Lassoplot 2, echo=FALSE,include=TRUE}
+
+#To plot all non-zero coefficients
+ggplot(lc_My_data, aes(x = variable, y = coefficient)) + 
+  geom_bar(stat = "identity", fill = "blue") + 
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 90, vjust = 0.5, hjust = 1, size = 8)) +
+  xlab("Variable") + ylab("Coefficient") +
+  ggtitle("Non-Zero Coefficients from Lasso Model")
+```
+# SUPERVISED MACHINE LEARNING MODELS ON DATASET A
+
+## Method 1: Logistic Regression (LR)
+
+The given code chunk divides the dataset (My_data_A01) into training and testing sets using an 80:20 ratio before performing logistic regression on it. To assess how well the model performs on untested data and avoid overfitting, the data must be divided into training and testing sets. Next, the training data are used to fit the logistic regression model, and the testing data are used to evaluate it. This includes calculating accuracy, creating a confusion matrix, displaying a ROC curve, and looking at coefficients to see how the predictor variables affect the response variable. Building and evaluating prediction models in statistics and machine learning require these processes.
+The accuracy of Logistic Regression model is 0.972132 
+
+```{r chunk0011, echo=FALSE,include=TRUE}
+
+library(caret)
+set.seed(40425764)
+# converting response variable into factor
+My_data_A01$Proudct.issue.consequence <- as.factor(My_data_A01$Proudct.issue.consequence)
+
+# set seed for randomness
+#set.seed(4200) #'[for random sampling]
+
+# creating partition to split data into 80-20 ratio
+index <- createDataPartition(My_data_A01$Proudct.issue.consequence, p=0.8, list=FALSE) 
+
+# train data set containing 80% data
+train1 <- My_data_A01[index,]
+
+# test data set containing 20% data
+test1 <- My_data_A01[-index,]
+
+
+# Logestic Regression model fitting on train dataset
+glm.fits <- glm(Proudct.issue.consequence ~ product.issue.type +last_year_company_name_most_freq, data = train1, family="binomial")
+summary(glm.fits)  
+```
+
+
+```{r chunk0012, echo=FALSE,include=TRUE}
+set.seed(40425764)
+# prediction on test dataset using trained model
+predictions <- predict.glm(glm.fits, test1,family = "binomial", type="response") 
+
+# changing numeric values of predictions into factor ; >0.5 as 1 and <0.5 as 0
+class_predict <- as.factor(ifelse(predictions > 0.5, "1", "0"))  
+
+# checking performance of prediction model
+outcome_lr <- postResample(class_predict, test1$Proudct.issue.consequence) 
+acc_lr <- outcome_lr["Accuracy"]
+
+# Confusion Matrix - to check True/false positive/negatives]
+cm_lr <- confusionMatrix(data=class_predict, test1$Proudct.issue.consequence)
+cat("The accuracy of Logistic Regression model is",acc_lr,"\n")  
+
+# Plot of confusion matrix
+plot(cm_lr$table, col = c("white", "blue"), 
+     main = paste("Confusion Matrix\n Logistic Regression"))
+
+# extracting coeficients of LR model
+coef_summary <- summary(glm.fits)$coef
+kable(coef_summary, caption = "Logistic Regression Coefficients", 
+      align = "c", booktabs = TRUE)
+
+# ROC Curve
+roc_lr <- roc(response = test1$Proudct.issue.consequence, predictor = as.numeric(class_predict))
+plot(roc_lr, main = "ROC Curve of LR", col = "blue", print.auc = TRUE, legacy.axes = TRUE)
+
+# predicted probabilities
+pred.prob <- ifelse(fitted(glm.fits) > 0.5, 1, 0)
+head(data.frame(pred.prob, train1$Proudct.issue.consequence))
+
+```
+
+#LDA MODEL
+A Linear Discriminant Analysis (LDA) model is being fitted and evaluated by the code in order to predict the Proudct.issue.consequence variable based on other predictors in the dataset. First, the Variance Inflation Factor (VIF) is used to investigate multicollinearity among the predictor variables. Next, it verifies that factors representing categorical variables are appropriately encoded and looks for any missing values. Next, it uses the training dataset to fit an LDA model and outputs a summary of the model's performance. Lastly, it uses the test dataset and the trained LDA model to predict the result variable. This procedure is crucial for determining how predictors relate to one another, managing categorical variables correctly, and evaluating the LDA model's prediction ability.
+
+```{r chunk0013, echo=FALSE,include=TRUE}
+
+# Examining Multicollinearity
+library(car)
+vif(glm.fits)
+
+
+set.seed(40425764)
+# Ensure categorical variables are factors and check for missing values
+train1$last_year_product_quantity_average_num_uniq <- factor(train1$last_year_product_quantity_average_num_uniq)
+train1$last_year_reason_for_legal_announcement_num_uniq <-factor(train1$last_year_reason_for_legal_announcement_num_uniq)
+train1$product.issue.type <- factor(train1$product.issue.type)
+train1$Proudct.issue.consequence <- factor(train1$Proudct.issue.consequence)
+
+
+# Fit LDA model on the training dataset
+lda.fits <- lda(Proudct.issue.consequence ~ last_year_product_quantity_average_num_uniq + product.issue.type, data = train1)
+
+# Summarize the LDA model fit
+summary(lda.fits)
+
+# Predict on the test dataset using the trained LDA model
+test1$last_year_product_quantity_average_num_uniq <- factor(test1$last_year_product_quantity_average_num_uniq, levels = levels(train1$last_year_product_quantity_average_num_uniq))
+test1$product.issue.type <- factor(test1$product.issue.type, levels = levels(train1$product.issue.type))
+test1$Proudct.issue.consequence <- factor(test1$Proudct.issue.consequence)
+predictions_lda <- predict(lda.fits, test1)
+
+```
+
+#Confusion Matrix to check accuracy 
+
+The below chunk is there to calculate the accuracy of the LDA Model by comparing the predicted classes with the actual classes (test$Proudct.issue.consequence) in the test dataset, and the accuracy of the model came out to be 0.96% with high accuracy the model is reliable 
+It creates a confusion matrix (cm_lda) to further evaluate the performance of the LDA model by comparing predicted and actual classes, which helps in understanding the model's ability to correctly classify observations into different classes and diagnose potential issues like misclassifications or imbalances in class distributions and with kappa value Kappa : 0.6554 shows uggests substantial agreement between the predicted classes and the actual classes in your classification model evaluation.
+
+```{r chunk0014, echo=FALSE,include=TRUE}
+set.seed(40425764)
+# Obtain class predictions
+class_predict_lda <- predictions_lda$class
+
+# Calculate the accuracy of the LDA model
+accuracy_lda <- mean(class_predict_lda == test1$Proudct.issue.consequence)
+cat("The accuracy of the LDA model is", accuracy_lda, "\n")
+
+# Create the confusion matrix
+cm_lda <- confusionMatrix(data = class_predict_lda, reference = test1$Proudct.issue.consequence)
+
+# Display the confusion matrix
+print(cm_lda)
+
+# Plot the confusion matrix
+plot(cm_lda$table, col = c("red", "green"), main = "Confusion Matrix for LDA Model")
+
+# If needed, plot the ROC curve
+roc_lda <- roc(response = test1$Proudct.issue.consequence, predictor = as.numeric(predictions_lda$posterior[,2]))
+plot(roc_lda, main = "ROC Curve for LDA Model", col = "blue", print.auc = TRUE)
+
+```
+#K-fold
+The code snippet conducts a comparative analysis of Logistic Regression (LR) and Linear Discriminant Analysis (LDA) models using k-fold cross-validation.
+
+Firstly, k-fold cross-validation is set up to evaluate model performance robustly. Then, LR and LDA models are trained, evaluated for accuracy, kappa, and mean error rates, and compared to determine the most suitable model for the dataset.
+
+Additionally, the analysis includes the computation of key performance metrics such as F1 score, precision, and recall, along with visualization of Receiver Operating Characteristic (ROC) curves to assess the models' predictive abilities comprehensively. These findings are crucial for selecting the optimal model for predictive modeling tasks and are presented in a structured manner suitable for inclusion in a report.
+
+```{r chunk0015, echo=FALSE,include=TRUE}
+set.seed(40425764)
+# Setting up K-fold cross-validation
+control <- trainControl(method="cv", number=10, savePredictions = "final")
+
+# Logistic Regression with cross-validation
+glm_fit_cv <- train(Proudct.issue.consequence ~ product.issue.type +last_year_product_quantity_average_num_uniq, 
+                    data = train1, 
+                    method = "glm", 
+                    family = "binomial", 
+                    trControl = control)
+
+# LDA with cross-validation
+lda_fit_cv <- train(Proudct.issue.consequence ~ product.issue.type +last_year_product_quantity_average_num_uniq, 
+                    data = train1, 
+                    method = "lda", 
+                    trControl = control)
+
+# Compare model performances
+results <- resamples(list(Logistic_Regression = glm_fit_cv, LDA = lda_fit_cv))
+summary(results)
+bwplot(results)
+
+mean_error_lda <- 1 - mean(lda_fit_cv$results$Accuracy)
+cat("The mean error for the LDA model is:", mean_error_lda, "\n")
+
+mean_error_lr <- 1 - mean(glm_fit_cv$results$Accuracy)
+cat("The mean error for the LR model is:", mean_error_lr, "\n")
+
+
+# Create a data frame for comparison
+model_comp <- rbind(glm_fit_cv$results, lda_fit_cv$results)
+
+# Calculate Mean Error for each model
+model_comp$Mean_Error <- 1 - model_comp$Accuracy
+
+# Display the comparison
+kable(model_comp[, -1],  # Excludes the first column, which is 'parameter'
+      col.names = c("Accuracy", "Kappa", "AccuracySD", "KappaSD", "Mean_Error"),
+      align = 'c',
+      caption = "Comparison of LR and LDA Models")
+
+
+
+library(caret)
+library(knitr)
+
+# Assuming cm_lr, cm_lda, and cm_knn are your confusion matrix objects for Logistic Regression, LDA, and KNN models respectively
+set.seed(40425764)
+# Extract F1 score, precision, and recall for Logistic Regression
+f1_score_lr <- round(cm_lr$byClass['F1'], 2)
+precision_lr <- round(cm_lr$byClass['Pos Pred Value'], 2)
+recall_lr <- round(cm_lr$byClass['Sensitivity'], 2)
+
+# Extract F1 score, precision, and recall for Linear Discriminant Analysis
+f1_score_lda <- round(cm_lda$byClass['F1'], 2)
+precision_lda <- round(cm_lda$byClass['Pos Pred Value'], 2)
+recall_lda <- round(cm_lda$byClass['Sensitivity'], 2)
+
+# Assuming you have a confusion matrix for KNN as well
+
+# Create a data frame for performance metrics comparison
+perf_met <- data.frame(
+  model = c("LR", "LDA"), #, "KNN"), Uncomment KNN if you have it
+  f1_score = c(f1_score_lr, f1_score_lda), #, f1_score_knn),
+  precision = c(precision_lr, precision_lda), #, precision_knn),
+  recall = c(recall_lr, recall_lda) #, recall_knn)
+)
+
+# Print table using kable from the knitr package
+kable(perf_met, format = "markdown", align = "c", caption = "Metrics Comparison of Models")
+
+# Method 2: 
+set.seed(40425764)
+library(pROC)
+
+# Assuming roc_lr and roc_lda are ROC objects from the pROC package for your Logistic Regression and LDA models.
+# Start by plotting the first ROC curve. This initiates the plotting area.
+plot(roc_lr, col = "red", legacy.axes=TRUE, print.auc=TRUE, main = "ROC curves for models")
+
+# Add the second ROC curve to the same plot.
+lines(roc_lda, col = "blue",  legacy.axes=TRUE)
+
+# After plotting the ROC curves, add a legend to the plot.
+legend("bottomright", legend = c("LR", "LDA"), 
+       col = c("red", "blue"), lty = 1)
+```
+
+##Conclusion & Recommendation
+The report aims to create a prediction model that uses supervised learning and machine learning approaches to anticipate the tech inclinations of healthcare personnel. The dataset that was supplied has undergone preprocessing and statistical summarization. A graphic representation of the distribution of observations across states and specialties is provided.The best results were produced by the logistic regression model.A factor from the Proudct.issue.consequence column in the data frame My_data1 converts the column back to a factor after removing whitespace from the values and converting it to numeric values (assigning 0 to everything else and 1 to "Malfunction").To prepare categorical variables that were previously represented numerically for modeling or analysis, this conversion process is commonly utilized.
+The overall goal of the code is to classify the outcome variable (Proudct.issue.consequence) based on input attributes by analyzing the dataset using a variety of machine learning approaches, identifying relevant predictors, and developing predictive models. The best model for the provided dataset would be determined by analyzing the model evaluation outcomes, which include ROC curves, accuracy, precision, recall, and recall.
+
+#REFERENCES
+
+1 . Ranstam, J. and Cook, J.A. (2018). LASSO regression. British Journal of Surgery, 105(10), pp.1348–1348. 
+
+2 . Wang, S., Chen, Y., Cui, Z., Lin, L. and Zong, Y. (2024). Diabetes Risk Analysis based on Machine Learning LASSO Regression Model. Journal of Theory and Practice of Engineering Science, [online] 4(01), pp.58–64.
+
+3 . Maharlouei, N., Pourhaghighi, A., Raeisi Shahraki, H., Zohoori, D. and Lankarani, K.B. (2018). Factors Affecting Exclusive Breastfeeding, Using Adaptive LASSO Regression. International Journal of Community Based Nursing and Midwifery, [online] 6(3), pp.260–271. Available at: https://www.ncbi.nlm.nih.gov/pmc/articles/pmc6048001/.
+
+#APPENDIX 1 DATA B
+##second subset Initialization
+The code given extracts observations from the data frame My_data1 where the variable reporter_job_code equals "37" and assigns them to a new data frame called My_data_c. The levels of My_data_c$reporter_job_code are then shown after the droplevels() method has been used to eliminate any unnecessary levels. In My_data_B, summary statistics are finally calculated for the variable reporter_job_code. This function is crucial for data preprocessing since it guarantees that the levels of categorical variables are handled correctly for analysis and aids in the extraction of particular subsets of data depending on a condition. Furthermore, summarizing the variable reporter_job_code helps with additional analysis and interpretation by illuminating its distribution across the data sample.
+
+```{r chunk0016, echo=TRUE,include=TRUE}
+My_data_c<- subset(My_data1,reporter_job_code == "37")
+levels(My_data_c$reporter_job_code)
+#summary
+summary(My_data_c$reporter_job_code)
+
+```
+#Lasso for Data Set B
+
+Preparing the data includes deleting columns that aren't needed and factoring the response variable.
+For predictor variables, dummy variables are constructed, and the dataset is divided into training and testing sets.
+Cross-validation is used to train Lasso logistic regression models in order to determine the optimal regularization parameter (lambda) from a predetermined sequence.
+Lastly, a plot of the cross-validation error versus lambda is provided to help with model selection and assessment.
+These procedures are essential for getting data ready, training models, and assessing how well they work, all of which contribute to the creation of trustworthy predictive models.
+
+```{r chunk0017, echo=TRUE,include=TRUE}
+#Lasso for Data Set
+My_data_B01 <- My_data_c%>% 
+  dplyr::select(-ID_non_uniq, -reporter_job_code)
+
+# Assuming My_data__B is your original dataset
+My_data_B01$Proudct.issue.consequence <- as.factor(My_data_B01$Proudct.issue.consequence)
+# Creating dummy variables for predictor variables, excluding the response variable column
+x <- model.matrix(Proudct.issue.consequence ~ .,My_data_B01)[, -1]
+# Extracting the response variable
+y <- My_data_B01$Proudct.issue.consequence
+summary(My_data_B01$Proudct.issue.consequence)
+# Splitting the data into training and testing sets
+train.l <- sample(1:nrow(x), nrow(x)/2)
+test.l <- setdiff(1:nrow(x), train.l)
+
+# Creating a lambda sequence for Lasson
+grid <- 10^seq(10, -2, length = 100)
+
+# Fitting Lasso model with cross-validation to find the best lambda
+cv_modelB01 <- cv.glmnet(x[train.l, ], y[train.l], family = "binomial", alpha = 1, type.measure = "deviance", nfolds = 10)
+
+# Extracting the response variable
+y <- My_data_B01$Proudct.issue.consequence
+
+# Splitting the data into training and testing sets
+set.seed(40425764)
+train.l <- sample(1:nrow(x), nrow(x)/2)
+test.l <- setdiff(1:nrow(x), train.l)
+
+# Creating a lambda sequence for Lasso
+grid <- 10^seq(10, -2, length = 100)
+
+# Fitting Lasso model with cross-validation to find the best lambda
+cv_modelB01 <- cv.glmnet(x[train.l, ], y[train.l], family = "binomial", alpha = 1, type.measure = "deviance", nfolds = 10)
+
+
+# Plotting the cross-validation error as a function of lambda
+plot(cv_modelB01)
+```
+# Selecting the best lambda value
+Lasso regularization is applied to a logistic regression model using this code. Using cross-validation (cv_modelB01), it determines the optimal lambda value (best_lambdaA02) and fits a Lasso model (lasso.mod) on the training set using the chosen lambda. Next, the code uses the best lambda to forecast the result on the test set while plotting the Lasso model's coefficient routes. Lastly, it computes and outputs the forecast accuracy. In particular for high-dimensional datasets, this procedure is crucial for regularizing the logistic regression model to avoid overfitting and enhance its generalization capabilities. By penalizing high coefficients, the chosen lambda helps limit the model's complexity, while the accuracy evaluation sheds light on the predictive capabilities of the model.
+
+```{r chunk0018, echo=TRUE,include=TRUE}
+best_lambdaA02 <- cv_modelB01$lambda.min
+best_lambdaA02
+set.seed(40425764)
+# Fitting Lasso model on the training set with the selected best lambda
+lasso.mod <- glmnet(x[train.l, ], y[train.l], family = "binomial", type.measure = "deviance", alpha = 1, lambda = grid)
+
+plot(lasso.mod, label = TRUE)
+plot(lasso.mod, xvar = "lambda", label = TRUE, lwd = 6)
+
+# Prediction using Lasso with the best lambda
+lasso.pred <- predict(lasso.mod, s = best_lambdaA02, newx = x[test.l, ], type = "response")
+pred_class <- ifelse(lasso.pred > 0.5, 1, 0)
+
+# Calculating accuracy
+accuracy <- mean(pred_class == y[test.l])
+print(accuracy)
+```
+# Running Lasso on the whole dataset
+
+This code uses the R glmnet package to conduct Lasso regression on the whole dataset ({x} and {y}), choosing the optimal lambda value from a predetermined grid. After that, if desired, it isolates the coefficients that match the optimal lambda value by removing the intercept. The coefficients obtained are saved in a dataframe called `lc_My_data}, along with the variables' names and the coefficients that follow Lasso regularization and are not zero. This procedure is crucial for feature selection because it efficiently addresses multicollinearity and overfitting while assisting in determining which variables in the predictive model are the most significant.
+
+```{r chunk0019, echo=TRUE,include=TRUE}
+set.seed(40425764)
+
+out <- glmnet(x, y, alpha = 1, family = "binomial", type.measure = "deviance", lambda = grid)
+
+# Extract coefficients for the best lambda
+lasso.coef <- predict(out, type = "coefficients", s = best_lambdaA02)
+
+# Assuming lasso.coef is a matrix, the first row might be the intercept and subsequent rows the coefficients
+# Extract names (variables) and coefficients, excluding intercept if desired
+variables <- rownames(lasso.coef)[-1] # Excludes intercept; adjust if you want to include it
+coefficients <- as.numeric(lasso.coef[-1,]) # Excludes intercept; adjust if you want to include it
+
+# Create the dataframe directly without the need to unlist or name explicitly
+lc_My_data <- data.frame(variable = variables, coefficient = coefficients, stringsAsFactors = FALSE)
+
+# Now proceed with filtering non-zero coefficients if that's still the intent
+lc_My_data <- lc_My_data[lc_My_data$coefficient != 0, ]
+print(lc_My_data)
+```
+#Top 30 Cofficients 
+
+```{r chunk0020, echo=TRUE,include=TRUE}
+set.seed(40425764)
+# Extracting top ten coefficients based on the absolute value
+top30 <- lc_My_data[order(-abs(lc_My_data$coefficient)), ][1:30, ]
+
+# Print the top 10 coefficients
+print(top30)
+
+```
+# SUPERVISED MACHINE LEARNING MODELS ON DATASET A
+
+## Method 1: Logistic Regression (LR)
+
+This code performs logistic regression, a supervised machine learning method, on a dataset `My_data_B01`. It's important for predictive modeling tasks, especially in scenarios where the outcome is binary (e.g., presence or absence of an event). Here, the response variable `Proudct.issue.consequence` is converted to a factor, data is split into 80-20 ratio for training and testing, and logistic regression model is fitted on the training data using `glm()`. The `summary()` function is then used to display a summary of the logistic regression model, providing insights into the coefficients, their significance, and goodness-of-fit measures.
+
+```{r chunk0021, echo=TRUE,include=TRUE}
+set.seed(40425764)
+
+library(caret)
+
+# converting response variable into factor
+My_data_B01$Proudct.issue.consequence <- as.factor(My_data_B01$Proudct.issue.consequence)
+
+# set seed for randomness
+#set.seed(4200) #'[for random sampling]
+
+# creating partition to split data into 80-20 ratio
+index <- createDataPartition(My_data_B01$Proudct.issue.consequence, p=0.8, list=FALSE) 
+
+# train data set containing 80% data
+train2 <- My_data_B01[index,] #
+
+# test data set containing 20% data
+test2 <- My_data_B01[-index,]
+
+
+## Logestic Regression model fitting on train dataset
+glm.fits <- glm(Proudct.issue.consequence ~ product.issue.type +product.brand_name, data = train2, family="binomial")
+summary(glm.fits)  
+```
+#Confusion Matrix for Model B
+The given code does a thorough analysis of a logistic regression model:
+Prediction: Using a trained logistic regression model, it forecasts results on a test dataset.
+Performance Evaluation: To determine the model's predictive performance, it generates a confusion matrix and evaluates the model's accuracy.
+Visualization: To graphically represent the model's performance, it plots a confusion matrix and a ROC curve.
+Coefficient analysis helps to understand the relationship between predictors and the target variable by extracting and displaying coefficients from the logistic regression model.
+Predicted Probabilities: For additional validation, it computes predicted probabilities and contrasts them with real values from the training dataset.
+All things considered, this research sheds light on the model's efficacy, interpretability, and predictive power—all of which are essential for making well-informed decisions.
+
+```{r chunk0022, echo=TRUE,include=TRUE}
+set.seed(40425764)
+# prediction on test dataset using trained model
+predictions <- predict.glm(glm.fits, test2,family = "binomial", type="response") 
+
+# changing numeric values of predictions into factor ; >0.5 as 1 and <0.5 as 0
+class_predict <- as.factor(ifelse(predictions > 0.5, "1", "0"))  
+
+# checking performance of prediction model
+outcome_lr <- postResample(class_predict, test2$Proudct.issue.consequence) 
+acc_lr <- outcome_lr["Accuracy"]
+
+# Confusion Matrix - to check True/false positive/negatives]
+cm_lr <- confusionMatrix(data=class_predict, test2$Proudct.issue.consequence)
+cat("The accuracy of Logistic Regression model is",acc_lr,"\n")  
+
+# Plot of confusion matrix
+plot(cm_lr$table, col = c("white", "blue"), 
+     main = paste("Confusion Matrix\n Logistic Regression"))
+
+# extracting coeficients of LR model
+coef_summary <- summary(glm.fits)$coef
+kable(coef_summary, caption = "Logistic Regression Coefficients", 
+      align = "c", booktabs = TRUE)
+
+# ROC Curve
+roc_lr <- roc(response = test2$Proudct.issue.consequence, predictor = as.numeric(class_predict))
+plot(roc_lr, main = "ROC Curve of LR", col = "blue", print.auc = TRUE, legacy.axes = TRUE)
+
+
+
+# predicted probabilities
+pred.prob <- ifelse(fitted(glm.fits) > 0.5, 1, 0)
+head(data.frame(pred.prob, train2$Proudct.issue.consequence))
+
+```
+# LDA model for Dataset B
+
+A Linear Discriminant Analysis (LDA) model is being fitted and evaluated by the code in order to predict the Proudct.issue.consequence variable based on other predictors in the dataset. First, the Variance Inflation Factor (VIF) is used to investigate multicollinearity among the predictor variables. Next, it verifies that factors representing categorical variables are appropriately encoded and looks for any missing values. Next, it uses the training dataset to fit an LDA model and outputs a summary of the model's performance. Lastly, it uses the test dataset and the trained LDA model to predict the result variable. This procedure is crucial for determining how predictors relate to one another, managing categorical variables correctly, and evaluating the LDA model's prediction ability.
+
+```{r chunk0023, echo=TRUE,include=TRUE}
+set.seed(40425764)
+# Examining Multicollinearity
+library(car)
+vif(glm.fits)
+# Start with a simple model
+library(MASS)
+# Load necessary libraries
+library(MASS)
+library(caret)
+library(pROC)
+
+# Ensure categorical variables are factors and check for missing values
+train2$product.brand_name <- factor(train2$product.brand_name)
+train2$product.issue.type <- factor(train2$product.issue.type)
+train2$Proudct.issue.consequence <- factor(train2$Proudct.issue.consequence)
+
+
+# Fit LDA model on the training dataset
+lda.fits <- lda(Proudct.issue.consequence ~ product.brand_name + product.issue.type, data = train2)
+
+# Summarize the LDA model fit
+summary(lda.fits)
+
+# Predict on the test dataset using the trained LDA model
+test2$product.brand_name <- factor(test2$product.brand_name, levels = levels(train2$product.brand_name))
+test2$product.issue.type <- factor(test2$product.issue.type, levels = levels(train2$product.issue.type))
+test2$Proudct.issue.consequence <- factor(test2$Proudct.issue.consequence)
+predictions_lda <- predict(lda.fits, test2)
+
+```
+
+#Checking the Accuracy of Model B 
+
+The below chunk is there to calculate the accuracy of the LDA Model by comparing the predicted classes with the actual classes (test$Proudct.issue.consequence) in the test dataset, and the accuracy of the model came out to be 0.89% with high accuracy the model is reliable 
+It creates a confusion matrix (cm_lda) to further evaluate the performance of the LDA model by comparing predicted and actual classes, which helps in understanding the model's ability to correctly classify observations into different classes and diagnose potential issues like misclassifications or imbalances in class distributions and with kappa value Kappa : 0.432 shows uggests substantial agreement between the predicted classes and the actual classes in your classification model evaluation.
+
+```{r chunk0024, echo=TRUE,include=TRUE}
+set.seed(40425764)
+# Obtain class predictions
+class_predict_lda <- predictions_lda$class
+
+# Calculate the accuracy of the LDA model
+accuracy_lda <- mean(class_predict_lda == test2$Proudct.issue.consequence)
+cat("The accuracy of the LDA model is", accuracy_lda, "\n")
+
+# Create the confusion matrix
+cm_lda <- confusionMatrix(data = class_predict_lda, reference = test2$Proudct.issue.consequence)
+
+# Display the confusion matrix
+print(cm_lda)
+
+# Plot the confusion matrix
+plot(cm_lda$table, col = c("red", "green"), main = "Confusion Matrix for LDA Model")
+
+# If needed, plot the ROC curve
+roc_lda <- roc(response = test2$Proudct.issue.consequence, predictor = as.numeric(predictions_lda$posterior[,2]))
+plot(roc_lda, main = "ROC Curve for LDA Model", col = "blue", print.auc = TRUE)
+```
+#K-Fold for Data set B 
+The code snippet conducts a comparative analysis of Logistic Regression (LR) and Linear Discriminant Analysis (LDA) models using k-fold cross-validation.
+
+Firstly, k-fold cross-validation is set up to evaluate model performance robustly. Then, LR and LDA models are trained, evaluated for accuracy, kappa, and mean error rates, and compared to determine the most suitable model for the dataset.
+
+Additionally, the analysis includes the computation of key performance metrics such as F1 score, precision, and recall, along with visualization of Receiver Operating Characteristic (ROC) curves to assess the models' predictive abilities comprehensively. These findings are crucial for selecting the optimal model for predictive modeling tasks and are presented in a structured manner suitable for inclusion in a report.
+
+```{r chunk0025,echo=TRUE,include=TRUE}
+set.seed(40425764)
+# Setting up K-fold cross-validation
+control <- trainControl(method="cv", number=10, savePredictions = "final")
+
+# Logistic Regression with cross-validation  + product.issue.type
+glm_fit_cv <- train(Proudct.issue.consequence ~ product.issue.type +product.brand_name, 
+                    data = train2, 
+                    method = "glm", 
+                    family = "binomial", 
+                    trControl = control)
+
+# LDA with cross-validation
+lda_fit_cv <- train(Proudct.issue.consequence ~ product.issue.type +product.brand_name, 
+                    data = train2, 
+                    method = "lda", 
+                    trControl = control)
+
+# Compare model performances
+results <- resamples(list(Logistic_Regression = glm_fit_cv, LDA = lda_fit_cv))
+summary(results)
+bwplot(results)
+
+mean_error_lda <- 1 - mean(lda_fit_cv$results$Accuracy)
+cat("The mean error for the LDA model is:", mean_error_lda, "\n")
+
+mean_error_lr <- 1 - mean(glm_fit_cv$results$Accuracy)
+cat("The mean error for the LR model is:", mean_error_lr, "\n")
+
+
+# Create a data frame for comparison
+model_comp <- rbind(glm_fit_cv$results, lda_fit_cv$results)
+
+# Calculate Mean Error for each model
+model_comp$Mean_Error <- 1 - model_comp$Accuracy
+
+# Display the comparison
+kable(model_comp[, -1],  # Excludes the first column, which is 'parameter'
+      col.names = c("Accuracy", "Kappa", "AccuracySD", "KappaSD", "Mean_Error"),
+      align = 'c',
+      caption = "Comparison of LR and LDA Models")
+
+
+
+library(caret)
+library(knitr)
+
+# Assuming cm_lr, cm_lda, and cm_knn are your confusion matrix objects for Logistic Regression, LDA, and KNN models respectively
+set.seed(40425764)
+# Extract F1 score, precision, and recall for Logistic Regression
+f1_score_lr <- round(cm_lr$byClass['F1'], 2)
+precision_lr <- round(cm_lr$byClass['Pos Pred Value'], 2)
+recall_lr <- round(cm_lr$byClass['Sensitivity'], 2)
+
+# Extract F1 score, precision, and recall for Linear Discriminant Analysis
+f1_score_lda <- round(cm_lda$byClass['F1'], 2)
+precision_lda <- round(cm_lda$byClass['Pos Pred Value'], 2)
+recall_lda <- round(cm_lda$byClass['Sensitivity'], 2)
+
+# Assuming you have a confusion matrix for KNN as well
+# f1_score_knn <- round(cm_knn$byClass['F1'], 2)
+# precision_knn <- round(cm_knn$byClass['Pos Pred Value'], 2)
+# recall_knn <- round(cm_knn$byClass['Sensitivity'], 2)
+
+# Create a data frame for performance metrics comparison
+perf_met <- data.frame(
+  model = c("LR", "LDA"), #, "KNN"), Uncomment KNN if you have it
+  f1_score = c(f1_score_lr, f1_score_lda), #, f1_score_knn),
+  precision = c(precision_lr, precision_lda), #, precision_knn),
+  recall = c(recall_lr, recall_lda) #, recall_knn)
+)
+
+# Print table using kable from the knitr package
+kable(perf_met, format = "markdown", align = "c", caption = "Metrics Comparison of Models")
+
+# Method 2: 
+set.seed(40425764)
+library(pROC)
+
+# Assuming roc_lr and roc_lda are ROC objects from the pROC package for your Logistic Regression and LDA models.
+# Start by plotting the first ROC curve. This initiates the plotting area.
+plot(roc_lr, col = "red", legacy.axes=TRUE, print.auc=TRUE, main = "ROC curves for models")
+
+# Add the second ROC curve to the same plot.
+lines(roc_lda, col = "blue",  legacy.axes=TRUE)
+
+# After plotting the ROC curves, add a legend to the plot.
+legend("bottomright", legend = c("LR", "LDA"), 
+       col = c("red", "blue"), lty = 1)
+```
+#APPENDIX 2 DATA C
+# Third Subset
+
+The code supplied assigns the result to `My_data_d} and filters the dataset {My_data1} to include only rows when the `manufacturer_contact_address_1} variable is "63". 
+
+To concentrate study on pertinent subsets, it is critical to comprehend and filter data according to predetermined criteria. This can aid in the identification of traits or patterns unique to a certain group, in this case, the state (state code "63"), and allow for more focused analysis or decision-making. 
+
+There appears to be a typo (`My_data_c} should be `My_data_d}) in the `levels(My_data_c$manufacturer_contact_address_1)` line, which attempts to display the levels of the factor variable `manufacturer_contact_address_1} in `My_data_c}. The lines marked `summary()` are commented out and not run.
+manufacturer_contact_address_1
+```{r chunk0026, echo=TRUE,include=TRUE}
+set.seed(40425764)
+My_data_d<- subset(My_data1,manufacturer_contact_address_1 == "3017")
+#My_data_d$manufacturer_contact_address_1 <- droplevels(My_data_d$manufacturer_contact_address_1)
+levels(My_data_d$manufacturer_contact_address_1)
+#summary(My_data_B)
+#summary(My_data_B$manufacturer_contact_address_1)
+```
+#Lasso for Data Set C
+In order to simplify the analysis, it prepares the dataset by removing ID_non_uniq and manufacturer_contact_address_1, two superfluous columns.
+transforms Proudct.issue.consequence, the response variable, into a factor that is required for modeling categorical outcomes.
+transforms categorical variables into a format appropriate for regression analysis by creating dummy variables for predictor factors (apart from the response variable).
+divides the data into testing and training sets, which is an important step in assessing the performance of the model.
+specifies a series of lambda values for Lasso regularization, which limits the complexity of the model and aids in avoiding overfitting.
+finds the ideal lambda by training a Lasso model using cross-validation, maximizing model performance while preventing overfitting.
+Plots the cross-validation error in relation to lambda to enable visual examination of lambda and model performance.
+
+table(My_data_B$reporter_job_code)
+```{r chunk0027, echo=TRUE,include=TRUE}
+My_data_B02 <- My_data_d%>% 
+  dplyr::select(-ID_non_uniq, -manufacturer_contact_address_1)
+set.seed(40425764)
+# Assuming My_data_B02 is your original dataset
+My_data_B02$Proudct.issue.consequence <- as.factor(My_data_B02$Proudct.issue.consequence)
+# Creating dummy variables for predictor variables, excluding the response variable column
+x <- model.matrix(Proudct.issue.consequence ~ .,My_data_B02)[, -1]
+# Extracting the response variable
+y <- My_data_B02$Proudct.issue.consequence
+summary(My_data_B02$Proudct.issue.consequence)
+# Splitting the data into training and testing sets
+train.l <- sample(1:nrow(x), nrow(x)/2)
+test.l <- setdiff(1:nrow(x), train.l)
+
+# Creating a lambda sequence for Lasson
+grid <- 10^seq(10, -2, length = 100)
+
+# Fitting Lasso model with cross-validation to find the best lambda
+cv_modelB02 <- cv.glmnet(x[train.l, ], y[train.l], family = "binomial", alpha = 1, type.measure = "deviance", nfolds = 10)
+
+# Plotting the cross-validation error as a function of lambda
+plot(cv_modelB02)
+```
+# Selecting the best lambda value 
+Using the optimal lambda chosen, a Lasso model is fitted to the training set, enhancing model generalization and reducing overfitting.
+ Understanding variable selection and regularization effects by displaying the path of the Lasso coefficients over a range of lambda values.
+ Using the Lasso model with the best lambda to make predictions on the test set and figuring out how accurate the predictions were will help assess how well the model performs on unobserved data. 
+Because it strikes a compromise between model complexity and performance, choosing the ideal lambda value is essential for achieving effective regularization and preventing overfitting. While assessing prediction accuracy offers insights into the model's efficacy in creating accurate classifications, fitting the model with the selected lambda aids in ensuring robustness and generalization.
+
+```{r chunk0028, echo=TRUE,include=TRUE}
+best_lambdaA03 <- cv_modelB02$lambda.min
+best_lambdaA03
+set.seed(40425764)
+# Fitting Lasso model on the training set with the selected best lambda
+lasso.mod <- glmnet(x[train.l, ], y[train.l], family = "binomial", type.measure = "deviance", alpha = 1, lambda = grid)
+
+plot(lasso.mod, label = TRUE)
+plot(lasso.mod, xvar = "lambda", label = TRUE, lwd = 6)
+
+# Prediction using Lasso with the best lambda
+lasso.pred <- predict(lasso.mod, s = best_lambdaA03, newx = x[test.l, ], type = "response")
+pred_class <- ifelse(lasso.pred > 0.5, 1, 0)
+
+# Calculating accuracy
+accuracy <- mean(pred_class == y[test.l])
+print(accuracy)
+```
+# Running Lasso on the whole dataset 
+The entire dataset is subjected to Lasso regression using this code:
+Using all predictor variables ({x}) and the response variable ({y}) with binomial family and deviance type measure, it fits a Lasso regression model ({glmnet()}). Regularization is applied using a range of lambda values provided by {grid}. The best lambda ({best_lambdaA03}) coefficients are then extracted from the Lasso model by the algorithm, and they may be used to determine the direction and significance of the predictor variables in response prediction.With the exception of variables with zero coefficients, it generates a dataframe ({lc_My_data}) with the names of the variables and their matching coefficients, giving information on the subset of variables Lasso chose for prediction.
+In high-dimensional datasets, this technique is essential for feature selection and model interpretation since Lasso regression makes it easier to pinpoint the most significant variables while reducing the significance of less significant ones to zero, which helps create more parsimonious and understandable models. Making decisions based on the chosen subset of variables is made easier with the help of the generated dataframe (lc_My_data).
+
+```{r chunk0029, echo=TRUE,include=TRUE}
+out <- glmnet(x, y, alpha = 1, family = "binomial", type.measure = "deviance", lambda = grid)
+set.seed(40425764)
+# Extract coefficients for the best lambda
+lasso.coef <- predict(out, type = "coefficients", s = best_lambdaA03)
+
+# Assuming lasso.coef is a matrix, the first row might be the intercept and subsequent rows the coefficients
+# Extract names (variables) and coefficients, excluding intercept if desired
+variables <- rownames(lasso.coef)[-1] # Excludes intercept; adjust if you want to include it
+coefficients <- as.numeric(lasso.coef[-1,]) # Excludes intercept; adjust if you want to include it
+
+# Create the dataframe directly without the need to unlist or name explicitly
+lc_My_data <- data.frame(variable = variables, coefficient = coefficients, stringsAsFactors = FALSE)
+
+# Now proceed with filtering non-zero coefficients if that's still the intent
+lc_My_data <- lc_My_data[lc_My_data$coefficient != 0, ]
+print(lc_My_data)
+```
+
+
+#Extracting top 30 coefficients based on the absolute value
+
+```{r chunk0030, echo=TRUE,include=TRUE}
+# Extracting top 40coefficients based on the absolute value
+top30 <- lc_My_data[order(-abs(lc_My_data$coefficient)), ][1:30, ]
+set.seed(40425764)
+# Print the top 30 coefficients
+print(top30)
+
+```
+# SUPERVISED MACHINE LEARNING MODELS ON DATASET A
+
+# Method 1: Logistic Regression (LR)
+In order to ensure reproducibility, it creates a random seed and factors Proudct.issue.consequence, the response variable, which is a prerequisite for logistic regression.
+The caret package, which offers resources for testing and training machine learning models, is loaded.
+To ensure an objective assessment of the model, data partitioning is carried out by dividing the data into 80% training and 20% testing sets using createDataPartition().
+Using a family set to "binomial" for binary classification, the logistic regression model (glm()) is fitted on the training dataset (train1) utilizing a subset of predictor variables (product.issue.type, manufacturer_contact_address_1, type_of_report.1).
+This procedure is significant because it makes it possible to train and assess a logistic regression model on the dataset, which is necessary in order to comprehend the relationship and generate predictions between predictor variables and the binary answer variable.
+
+```{r chunk0031, echo=TRUE,include=TRUE}
+
+set.seed(40425764)
+library(caret)
+
+# converting response variable into factor
+My_data_B02$Proudct.issue.consequence <- as.factor(My_data_B02$Proudct.issue.consequence)
+
+# set seed for randomness
+#set.seed(4200) #'[for random sampling]
+
+# creating partition to split data into 80-20 ratio
+index <- createDataPartition(My_data_B02$Proudct.issue.consequence, p=0.8, list=FALSE) 
+
+# train data set containing 80% data
+train3 <- My_data_B02[index,] #
+
+# test data set containing 20% data
+test3 <- My_data_B02[-index,]
+
+
+### Logestic Regression model fitting on train dataset
+glm.fits <- glm(Proudct.issue.consequence ~ product.issue.type + product.manufacturer_city +reporter_job_code, data = train3, family="binomial")
+summary(glm.fits)  
+```
+#Confusion Matrix for dataset c 
+This code uses a test dataset to evaluate and visualize a logistic regression model:
+Using the test dataset (test1) and the trained logistic regression model (glm.fits), it makes predictions by taking into account the binomial family and type "response".
+After conversion into factor format, predictions are classed as "1" or "0" according to values above or below a threshold of 0.5.
+Accuracy measures are used to evaluate the performance of the model. These metrics include accuracy derived from the post-resampling procedure and a confusion matrix to determine true/false positives/negatives.
+The code helps with model comprehension by visualizing the confusion matrix and showing the logistic regression model's coefficients. To evaluate the discriminatory power of the model, it also plots the Receiver Operating Characteristic (ROC) curve.
+For assessing the effectiveness of the logistic regression model, these actions are essential.
+
+```{r chunk0032, echo=TRUE,include=TRUE}
+# prediction on test dataset using trained model
+predictions <- predict.glm(glm.fits, test3,family = "binomial", type="response") 
+set.seed(40425764)
+# changing numeric values of predictions into factor ; >0.5 as 1 and <0.5 as 0
+class_predict <- as.factor(ifelse(predictions > 0.5, "1", "0"))  
+
+# checking performance of prediction model
+outcome_lr <- postResample(class_predict, test3$Proudct.issue.consequence) 
+acc_lr <- outcome_lr["Accuracy"]
+
+# Confusion Matrix - to check True/false positive/negatives]
+cm_lr <- confusionMatrix(data=class_predict, test3$Proudct.issue.consequence)
+cat("The accuracy of Logistic Regression model is",acc_lr,"\n")  
+
+# Plot of confusion matrix
+plot(cm_lr$table, col = c("white", "blue"), 
+     main = paste("Confusion Matrix\n Logistic Regression"))
+
+# extracting coeficients of LR model
+coef_summary <- summary(glm.fits)$coef
+kable(coef_summary, caption = "Logistic Regression Coefficients", 
+      align = "c", booktabs = TRUE)
+
+# ROC Curve
+roc_lr <- roc(response = test3$Proudct.issue.consequence, predictor = as.numeric(class_predict))
+plot(roc_lr, main = "ROC Curve of LR", col = "blue", print.auc = TRUE, legacy.axes = TRUE)
+
+
+# predicted probabilities
+pred.prob <- ifelse(fitted(glm.fits) > 0.5, 1, 0)
+
+```
+# LDA model FOR C
+
+```{r chunk0033, echo=TRUE,include=TRUE}
+set.seed(40425764)
+# Examining Multicollinearity
+library(car)
+vif(glm.fits)
+
+# Load necessary libraries
+library(MASS)
+library(caret)
+library(pROC)
+
+# Ensure categorical variables are factors and check for missing values
+test3$product.issue.type <- factor(test3$product.issue.type, levels = levels(train3$product.issue.type))
+test3$type_of_report.1 <- factor(test3$type_of_report.1, levels = levels(train3$type_of_report.1))
+test3$Proudct.issue.consequence <- factor(test3$Proudct.issue.consequence)
+
+# Fit LDA model on the training datasheet
+lda.fits <- lda(Proudct.issue.consequence ~   type_of_report.1 , data = train3)
+
+# Summarize the LDA model fit
+summary(lda.fits)
+
+# Predict on the test dataset using the trained LDA model
+test3$type_of_report.1 <- factor(test3$type_of_report.1, levels = levels(train3$type_of_report.1))
+test3$product.issue.type <- factor(test3$product.issue.type, levels = levels(train3$product.issue.type))
+test3$Proudct.issue.consequence <- factor(test3$Proudct.issue.consequence)
+
+
+predictions_lda <- predict(lda.fits, test3)
+
+```
+#confusion matrix
+The given code snippet assesses a Linear Discriminant Analysis (LDA) model's classification performance:
+
+By comparing the predicted class labels with the actual class labels in the test dataset, it calculates the accuracy of the LDA model and provides information about how accurate the model is predicted.
+
+To provide an overview of the model's classification outcomes, a confusion matrix is created that counts the number of true positives, true negatives, false positives, and false negatives.
+
+The confusion matrix is shown, making it easier to understand the model's performance by using different colors to indicate correct and erroneous classifications.The algorithm also has the option to plot the Receiver Operating Characteristic (ROC) curve and compute the Area Under the Curve (AUC), which is useful for tasks involving binary classification and further assesses the discriminative power of the model.
+
+```{r chunk0034, echo=TRUE,include=TRUE}
+# Obtain class predictions
+class_predict_lda <- predictions_lda$class
+set.seed(40425764)
+# Calculate the accuracy of the LDA model
+accuracy_lda <- mean(class_predict_lda == test3$Proudct.issue.consequence)
+cat("The accuracy of the LDA model is", accuracy_lda, "\n")
+
+# Create the confusion matrix
+cm_lda <- confusionMatrix(data = class_predict_lda, reference = test3$Proudct.issue.consequence)
+
+# Display the confusion matrix
+print(cm_lda)
+
+# Plot the confusion matrix
+plot(cm_lda$table, col = c("red", "green"), main = "Confusion Matrix for LDA Model")
+
+# If needed, plot the ROC curve
+roc_lda <- roc(response = test3$Proudct.issue.consequence, predictor = as.numeric(predictions_lda$posterior[,2]))
+plot(roc_lda, main = "ROC Curve for LDA Model", col = "blue", print.auc = TRUE)
+```
+
+The train() function from the caret package is used to train the LR and LDA models on the training data (train3) after setting up K-fold cross-validation with 10 folds.
+It computes mean error rates, creates a comparison table, and uses resampling techniques to compare the performance of LR and LDA models.
+It calculates and displays in a tabular format performance measures for both LR and LDA models, including F1 score, precision, and recall.
+Using the pROC program, it draws the ROC curves for the LR and LDA models, compares them, and includes a legend for better understanding.
+A comparison table, mean error rates, and a summary of the model performances are included in the output.
+Table of performance measures that contrasts the recall, precision, and F1 score of the LR and LDA models.
+LR ROC curves
+
+```{r chunk0035, echo=TRUE, include=TRUE}
+set.seed(40425764)
+# Setting up K-fold cross-validation
+control <- trainControl(method="cv", number=10, savePredictions = "final")
+
+# Logistic Regression with cross-validation  + product.issue.type
+glm_fit_cv <- train(Proudct.issue.consequence ~ product.issue.type +product.brand_name, 
+                    data = train3, 
+                    method = "glm", 
+                    family = "binomial", 
+                    trControl = control)
+
+
+
+library(caret)
+library(knitr)
+
+# Assuming cm_lr, cm_lda, and cm_knn are your confusion matrix objects for Logistic Regression, LDA, and KNN models respectively
+set.seed(40425764)
+# Extract F1 score, precision, and recall for Logistic Regression
+f1_score_lr <- round(cm_lr$byClass['F1'], 2)
+precision_lr <- round(cm_lr$byClass['Pos Pred Value'], 2)
+recall_lr <- round(cm_lr$byClass['Sensitivity'], 2)
+
+# Extract F1 score, precision, and recall for Linear Discriminant Analysis
+f1_score_lda <- round(cm_lda$byClass['F1'], 2)
+precision_lda <- round(cm_lda$byClass['Pos Pred Value'], 2)
+recall_lda <- round(cm_lda$byClass['Sensitivity'], 2)
+
+# Assuming you have a confusion matrix for KNN as well
+# f1_score_knn <- round(cm_knn$byClass['F1'], 2)
+# precision_knn <- round(cm_knn$byClass['Pos Pred Value'], 2)
+# recall_knn <- round(cm_knn$byClass['Sensitivity'], 2)
+
+# Create a data frame for performance metrics comparison
+perf_met <- data.frame(
+  model = c("LR", "LDA"), #, "KNN"), Uncomment KNN if you have it
+  f1_score = c(f1_score_lr, f1_score_lda), #, f1_score_knn),
+  precision = c(precision_lr, precision_lda), #, precision_knn),
+  recall = c(recall_lr, recall_lda) #, recall_knn)
+)
+
+# Print table using kable from the knitr package
+kable(perf_met, format = "markdown", align = "c", caption = "Metrics Comparison of Models")
+
+
+
+
